@@ -96,6 +96,18 @@ class Condition(enum.Enum):
     FILL_AND_KILL = "FILL_AND_KILL"
 
 
+class TimeInForce(enum.Enum):
+    """How long an order stays in the order book.
+
+    Some markets (e.g. US stocks) refuse a ``validUntil`` date, which the
+    order-entry route treats as GOOD_TIL_DATE, and accept only these.
+    """
+
+    DAY = "DAY"
+    PRE_TRADE = "PRE_TRADE"
+    POST_TRADE = "POST_TRADE"
+
+
 class StopLossTriggerType(enum.Enum):
     FOLLOW_DOWNWARDS = "FOLLOW_DOWNWARDS"
     FOLLOW_UPWARDS = "FOLLOW_UPWARDS"

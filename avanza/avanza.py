@@ -20,6 +20,7 @@ from .constants import (
     TransactionsDetailsType,
     Condition,
     CreditType,
+    TimeInForce,
 )
 from .credentials import (
     backwards_compatible_serialization,
@@ -605,11 +606,16 @@ class Avanza:
         order_book_id: str,
         order_type: OrderType,
         price: float,
-        valid_until: date,
+        valid_until: Optional[date],
         volume: int,
         condition: Condition = Condition.NORMAL,
+        time_in_force: Optional[TimeInForce] = None,
     ):
         """Place an order
+
+        Pass exactly one of ``valid_until`` (a GOOD_TIL_DATE order) or
+        ``time_in_force`` (e.g. ``TimeInForce.DAY``). Markets such as US stocks
+        refuse a ``valid_until`` date and need a time in force.
 
         Returns:
 
@@ -629,19 +635,23 @@ class Avanza:
             }
         """
 
-        return self.__call(
-            HttpMethod.POST,
-            Route.ORDER_PLACE_PATH.value,
-            {
-                "accountId": account_id,
-                "orderbookId": order_book_id,
-                "side": order_type.value,
-                "condition": condition.value,
-                "price": price,
-                "validUntil": valid_until.isoformat(),
-                "volume": volume,
-            },
-        )
+        if (valid_until is None) == (time_in_force is None):
+            raise ValueError("pass exactly one of valid_until or time_in_force")
+
+        options = {
+            "accountId": account_id,
+            "orderbookId": order_book_id,
+            "side": order_type.value,
+            "condition": condition.value,
+            "price": price,
+            "volume": volume,
+        }
+        if time_in_force is not None:
+            options["timeInForce"] = time_in_force.value
+        else:
+            options["validUntil"] = valid_until.isoformat()
+
+        return self.__call(HttpMethod.POST, Route.ORDER_PLACE_PATH.value, options)
 
     def place_order_buy_fund(self, account_id: str, order_book_id: str, amount: float):
         """Place a buy order for a fund
